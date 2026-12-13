@@ -6,14 +6,19 @@ export CURDIR="$(cd "$(dirname "$0")"; pwd)"
 
 # func <user> <repo>
 github_getLatest() {
-	curl -sSL "https://api.github.com/repos/$1/$2/releases/latest"
+	curl -fsSL "https://api.github.com/repos/$1/$2/releases/latest"
 }
 
-LATEST_INFO="$(github_getLatest timsaya bandix)"
+LATEST_INFO="$(github_getLatest timsaya bandix)" || {
+	echo "Error: Failed to fetch the latest Bandix release" >&2
+	exit 1
+}
 
 # version check
-LATEST_VERSION="$(jq '.tag_name' -r <<< "$LATEST_INFO" | sed 's|^v||')"
-[ -n "$LATEST_VERSION" ] || exit 1
+LATEST_VERSION="$(jq -er '.tag_name | select(type == "string" and startswith("v") and length > 1) | sub("^v"; "")' <<< "$LATEST_INFO" 2>/dev/null)" || {
+	echo "Error: Latest Bandix release has no valid tag_name" >&2
+	exit 1
+}
 RUST_BANDIX_VERSION="$(sed -n 's|RUST_BANDIX_VERSION:=||p' "$CURDIR/Makefile")"
 [ "$RUST_BANDIX_VERSION" != "$LATEST_VERSION" ] || exit 0
 
