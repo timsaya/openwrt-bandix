@@ -15,6 +15,9 @@ env:
   TZ: Asia/Shanghai
   openwrt-bandix: ${{ github.repository }}
 
+permissions:
+  contents: write
+
 jobs:
   job_check:
     name: Check Version
